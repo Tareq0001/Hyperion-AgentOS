@@ -1,0 +1,43 @@
+version: '3.9'
+
+services:
+  raft-coordinator:
+    build: ./services/raft-coordinator
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - NODE_ID=node-alpha
+      - RAFT_PORT=9000
+      - GRPC_PORT=9001
+
+  wasm-sandbox-runtime:
+    build: ./services/wasm-runtime
+    ports:
+      - "8080:8080"
+    depends_on:
+      - raft-coordinator
+    environment:
+      - GRPC_COORDINATOR=raft-coordinator:9001
+
+  cognitive-planner:
+    build: ./services/cognitive-planner
+    ports:
+      - "8000:8000"
+    environment:
+      - RUNTIME_URL=http://wasm-sandbox-runtime:8080
+
+  swarm-visualizer:
+    build: ./services/visualizer
+    ports:
+      - "3000:3000"
+
+  redis-mesh:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  qdrant-vector:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
